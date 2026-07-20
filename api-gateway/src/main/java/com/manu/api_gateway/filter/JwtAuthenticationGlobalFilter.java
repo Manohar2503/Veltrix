@@ -28,6 +28,8 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
 
     private static final List<String> PUBLIC_PATHS = List.of(
             "/api/v1/auth/**",
+            "/api/v1/products",
+            "/api/v1/products/**",
             "/actuator/**",
             "/v3/api-docs/**",
             "/swagger-ui/**",
@@ -46,7 +48,9 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getPath().pathWithinApplication().value();
-        if (isPublicPath(path)) {
+        String method = exchange.getRequest().getMethod().name();
+
+        if (isPublicPath(path, method)) {
             return chain.filter(exchange);
         }
 
@@ -79,8 +83,9 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
         }
     }
 
-    private boolean isPublicPath(String path) {
-        return PUBLIC_PATHS.stream().anyMatch(pattern -> pathMatcher.match(pattern, path));
+    private boolean isPublicPath(String path, String method) {
+        return PUBLIC_PATHS.stream().anyMatch(pattern -> pathMatcher.match(pattern, path))
+                && ("GET".equals(method) || "HEAD".equals(method));
     }
 
     private Mono<Void> unauthorized(ServerWebExchange exchange, String message) {

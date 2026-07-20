@@ -6,12 +6,6 @@ spring:
   cloud:
     compatibility-verifier:
       enabled: false
-
-app:
-  jwt:
-    secret: ${JWT_SECRET:your-secret-key-should-be-at-least-256-bits-long-minimum-32-characters}
-
-  cloud:
     gateway:
       # Enable auto-routing by service name
       discovery:
@@ -21,6 +15,12 @@ app:
 
       # Define routes explicitly
       routes:
+        # Actuator endpoints - handle locally (must be first)
+        - id: gateway-actuator
+          uri: http://localhost:8080
+          predicates:
+            - Path=/actuator/**
+
         # Auth Service
         - id: auth-service
           uri: lb://auth-service
@@ -51,6 +51,10 @@ app:
           predicates:
             - Path=/api/v1/notifications/**
 
+app:
+  jwt:
+    secret: 2503mysecretkeyforjwtmustbeatleast32characterslong
+
 server:
   port: 8080
 
@@ -61,8 +65,20 @@ eureka:
     service-url:
       defaultZone: http://localhost:8761/eureka/
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gatewayroutes,routerefresh
+  endpoint:
+    health:
+      show-details: always
+    gatewayroutes:
+      enabled: true
+
 logging:
   level:
     root: INFO
     org.springframework.cloud.gateway: DEBUG
     org.springframework.security: DEBUG
+    reactor.netty: INFO
